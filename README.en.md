@@ -126,7 +126,10 @@ Click the extension's toolbar icon (popup) or the ⚙ at the right end of the bu
 
 - The list shows **button names only**. Clicking **편집** (Edit) expands the name and body fields for that one button. (One at a time)
 - Hover over a name to preview its body.
-- Reorder with ↑ ↓, and delete with **이 버튼 삭제** (Delete this button) inside the edit area. (Requires two clicks)
+- **Drag the ⠿ handle** on the left and drop the button where you want it. (Works with mouse and touch; press **Esc** while dragging to cancel)
+  - Drag toward the top or bottom edge of the list to auto-scroll; a blue line shows where the button will land.
+  - To move one step at a time, use the ↑ ↓ buttons, or focus the handle and press the arrow keys.
+- Delete with **이 버튼 삭제** (Delete this button) inside the edit area. (Requires two clicks)
 - Changes **save automatically** and show up right away in any open Gmail button bar.
 - Choose cursor / end / replace from **삽입 방식** (Insert mode) at the top.
 - **기본값 복원** (Restore defaults) resets to the initial state with a single example button.
