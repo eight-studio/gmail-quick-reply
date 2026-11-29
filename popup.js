@@ -200,8 +200,11 @@ async function reorder(from, to) {
 //  - 마우스 · 터치 모두 Pointer Events 로 처리 (HTML5 drag API 는 터치를 지원하지 않음)
 //  - 손잡이를 잡고 6px 이상 움직여야 끌기 시작 → 단순 클릭/포커스와 구분
 //  - 드롭 위치는 매번 카드의 실제 화면 좌표로 계산 → 목록이 스크롤돼도 오차 없음
+//  - 목록 위/아래 끝 근처로 끌면 자동 스크롤
 // ---------------------------------------------------------
 const DRAG_THRESHOLD = 6;  // 끌기로 인정할 최소 이동 거리(px)
+const EDGE = 36;           // 자동 스크롤이 시작되는 목록 위/아래 여백(px)
+const MAX_SCROLL = 14;     // 프레임당 최대 자동 스크롤 거리(px)
 let drag = null;
 
 function startDrag(e, card, index) {
@@ -218,6 +221,7 @@ function startDrag(e, card, index) {
     y: e.clientY,
     startScroll: list.scrollTop,
     started: false,
+    raf: 0,
     indicator: null,
   };
   // 이동 · 놓기는 window 에서 받아, 포인터가 손잡이 밖으로 나가도 끊기지 않게 함.
@@ -247,11 +251,28 @@ function beginDragVisual() {
   drag.indicator = document.createElement('div');
   drag.indicator.className = 'drop-line';
   list.append(drag.indicator);
+  const tick = () => {
+    if (!drag || !drag.started) return;
+    autoScroll();
+    updateDrag();
+    drag.raf = requestAnimationFrame(tick);
+  };
+  drag.raf = requestAnimationFrame(tick);
+}
+
+// 포인터가 목록 위/아래 끝 가까이 있으면 그쪽으로 조금씩 스크롤
+function autoScroll() {
+  const list = $('#list');
+  const r = list.getBoundingClientRect();
+  let dy = 0;
+  if (drag.y < r.top + EDGE) dy = -Math.ceil(((r.top + EDGE - drag.y) / EDGE) * MAX_SCROLL);
+  else if (drag.y > r.bottom - EDGE) dy = Math.ceil(((drag.y - (r.bottom - EDGE)) / EDGE) * MAX_SCROLL);
+  if (dy) list.scrollTop += Math.max(-MAX_SCROLL, Math.min(MAX_SCROLL, dy));
 }
 
 function updateDrag() {
   const list = $('#list');
-  // 끌고 있는 카드는 포인터를 따라 움직임 (목록이 스크롤된 만큼도 보정)
+  // 끌고 있는 카드는 포인터를 따라 움직임 (자동 스크롤된 만큼도 보정)
   const offset = drag.y - drag.startY + (list.scrollTop - drag.startScroll);
   drag.card.style.transform = `translateY(${offset}px)`;
 
@@ -288,6 +309,7 @@ function cancelDrag() {
 function finishDrag() {
   const d = drag;
   drag = null;
+  cancelAnimationFrame(d.raf);
   window.removeEventListener('pointermove', onDragMove);
   window.removeEventListener('pointerup', onDragEnd);
   window.removeEventListener('pointercancel', cancelDrag);
