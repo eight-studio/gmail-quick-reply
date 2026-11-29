@@ -200,7 +200,7 @@ async function reorder(from, to) {
 //  - 마우스 · 터치 모두 Pointer Events 로 처리 (HTML5 drag API 는 터치를 지원하지 않음)
 //  - 손잡이를 잡고 6px 이상 움직여야 끌기 시작 → 단순 클릭/포커스와 구분
 //  - 드롭 위치는 매번 카드의 실제 화면 좌표로 계산 → 목록이 스크롤돼도 오차 없음
-//  - 목록 위/아래 끝 근처로 끌면 자동 스크롤
+//  - 목록 위/아래 끝 근처로 끌면 자동 스크롤, Esc 를 누르면 취소
 // ---------------------------------------------------------
 const DRAG_THRESHOLD = 6;  // 끌기로 인정할 최소 이동 거리(px)
 const EDGE = 36;           // 자동 스크롤이 시작되는 목록 위/아래 여백(px)
@@ -230,6 +230,8 @@ function startDrag(e, card, index) {
   window.addEventListener('pointermove', onDragMove);
   window.addEventListener('pointerup', onDragEnd);
   window.addEventListener('pointercancel', cancelDrag);
+  window.addEventListener('blur', cancelDrag);
+  window.addEventListener('keydown', onDragKey, true);
 }
 
 function onDragMove(e) {
@@ -294,6 +296,14 @@ function updateDrag() {
   drag.indicator.style.top = `${top - lr.top + list.scrollTop}px`;
 }
 
+function onDragKey(e) {
+  if (e.key === 'Escape' && drag) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelDrag();
+  }
+}
+
 function onDragEnd(e) {
   if (!drag || e.pointerId !== drag.pointerId) return;
   const { started, from, to } = drag;
@@ -313,6 +323,8 @@ function finishDrag() {
   window.removeEventListener('pointermove', onDragMove);
   window.removeEventListener('pointerup', onDragEnd);
   window.removeEventListener('pointercancel', cancelDrag);
+  window.removeEventListener('blur', cancelDrag);
+  window.removeEventListener('keydown', onDragKey, true);
   try { d.handle.releasePointerCapture(d.pointerId); } catch { /* 이미 해제됨 */ }
   d.card.classList.remove('dragging');
   d.card.style.transform = '';
