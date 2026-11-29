@@ -124,7 +124,8 @@
     .primary:hover { background: var(--accent); filter: brightness(1.08); }
     @media (prefers-color-scheme: dark) { .primary { color: #202124; } }
 
-    /* ── 순서 변경 손잡이 ── */
+    /* ── 드래그 앤 드롭 순서 변경 ── */
+    #list { position: relative; } /* 드롭 표시선의 기준 */
     .handle {
       width: 22px;
       padding: 5px 0;
@@ -138,6 +139,26 @@
     }
     .handle:hover { color: var(--accent); background: var(--accent-soft); }
     .handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .card.dragging {
+      position: relative;
+      z-index: 2;
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+    .card.dragging .handle { cursor: grabbing; color: var(--accent); }
+    body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+    body.is-dragging #list { scroll-behavior: auto; }
+    .drop-line {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+      pointer-events: none;
+      z-index: 3; /* 끌고 있는 카드에 가려지지 않도록 그 위에 표시 */
+    }
+
     #empty { color: var(--muted); text-align: center; padding: 18px 0; }
 
     footer {
