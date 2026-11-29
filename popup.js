@@ -57,13 +57,14 @@ function createCard(t, index) {
   };
   setName();
 
-  // 순서 변경 손잡이: 포커스한 뒤 ↑ ↓ 방향키로 한 칸씩 이동
+  // 드래그 핸들: 이 손잡이를 잡았을 때만 끌기가 시작되므로 ↑ ↓ / 편집 버튼 클릭과 겹치지 않음
   const handle = document.createElement('button');
   handle.type = 'button';
   handle.className = 'handle';
   handle.textContent = '⠿';
-  handle.title = '순서 변경 (키보드: ↑ ↓ 방향키)';
+  handle.title = '끌어서 순서 변경 (키보드: ↑ ↓ 방향키)';
   handle.setAttribute('aria-label', `${String(t.label || '').trim() || '버튼'} 순서 변경 손잡이`);
+  handle.addEventListener('pointerdown', (e) => startDrag(e, card, index));
   handle.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
@@ -194,6 +195,108 @@ async function reorder(from, to) {
   return ok;
 }
 
+// ---------------------------------------------------------
+// 드래그 앤 드롭으로 순서 바꾸기
+//  - 마우스 · 터치 모두 Pointer Events 로 처리 (HTML5 drag API 는 터치를 지원하지 않음)
+//  - 손잡이를 잡고 6px 이상 움직여야 끌기 시작 → 단순 클릭/포커스와 구분
+//  - 드롭 위치는 매번 카드의 실제 화면 좌표로 계산 → 목록이 스크롤돼도 오차 없음
+// ---------------------------------------------------------
+const DRAG_THRESHOLD = 6;  // 끌기로 인정할 최소 이동 거리(px)
+let drag = null;
+
+function startDrag(e, card, index) {
+  if (drag || templates.length < 2) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const list = $('#list');
+  drag = {
+    card,
+    from: index,
+    to: index,
+    pointerId: e.pointerId,
+    handle: e.currentTarget,
+    startY: e.clientY,
+    y: e.clientY,
+    startScroll: list.scrollTop,
+    started: false,
+    indicator: null,
+  };
+  // 이동 · 놓기는 window 에서 받아, 포인터가 손잡이 밖으로 나가도 끊기지 않게 함.
+  // 포인터 캡처는 있으면 좋은 보조 수단이라 실패해도 끌기는 계속 진행
+  try { drag.handle.setPointerCapture(e.pointerId); } catch { /* 캡처 불가 환경 */ }
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', cancelDrag);
+}
+
+function onDragMove(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  drag.y = e.clientY;
+  if (!drag.started) {
+    if (Math.abs(drag.y - drag.startY) < DRAG_THRESHOLD) return;
+    beginDragVisual();
+  }
+  e.preventDefault();
+  updateDrag();
+}
+
+function beginDragVisual() {
+  const list = $('#list');
+  drag.started = true;
+  drag.card.classList.add('dragging');
+  document.body.classList.add('is-dragging');
+  drag.indicator = document.createElement('div');
+  drag.indicator.className = 'drop-line';
+  list.append(drag.indicator);
+}
+
+function updateDrag() {
+  const list = $('#list');
+  // 끌고 있는 카드는 포인터를 따라 움직임 (목록이 스크롤된 만큼도 보정)
+  const offset = drag.y - drag.startY + (list.scrollTop - drag.startScroll);
+  drag.card.style.transform = `translateY(${offset}px)`;
+
+  // 나머지 카드 중 가운데선이 포인터보다 위에 있는 개수 = 끼워 넣을 위치
+  const others = [...list.querySelectorAll('.card')].filter((c) => c !== drag.card);
+  let to = 0;
+  for (const c of others) {
+    const r = c.getBoundingClientRect();
+    if (drag.y > r.top + r.height / 2) to++;
+  }
+  drag.to = to;
+
+  // 드롭 위치 표시선: 끼워 넣을 자리 바로 위(또는 마지막 카드 아래)
+  const lr = list.getBoundingClientRect();
+  let top;
+  if (others.length === 0) top = 0;
+  else if (to < others.length) top = others[to].getBoundingClientRect().top - 4;
+  else top = others[others.length - 1].getBoundingClientRect().bottom + 2;
+  drag.indicator.style.top = `${top - lr.top + list.scrollTop}px`;
+}
+
+function onDragEnd(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const { started, from, to } = drag;
+  finishDrag();
+  if (started && from !== to) reorder(from, to);
+}
+
+function cancelDrag() {
+  if (drag) finishDrag();
+}
+
+// 끌기 상태와 화면 효과를 모두 정리 (드롭·취소·예외 공통)
+function finishDrag() {
+  const d = drag;
+  drag = null;
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', cancelDrag);
+  try { d.handle.releasePointerCapture(d.pointerId); } catch { /* 이미 해제됨 */ }
+  d.card.classList.remove('dragging');
+  d.card.style.transform = '';
+  d.indicator?.remove();
+  document.body.classList.remove('is-dragging');
+}
 
 // ---------------------------------------------------------
 // 저장
