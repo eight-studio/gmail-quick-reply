@@ -9,7 +9,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-%ED%99%95%EC%9E%A5%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%A8-D36279?logo=googlechrome&logoColor=white" alt="Chrome 확장 프로그램">
   <img src="https://img.shields.io/badge/Manifest-V3-EC5564" alt="Manifest V3">
- 
   <a href="https://github.com/eight-studio/gmail-quick-reply/releases/latest"><img src="https://img.shields.io/github/downloads/eight-studio/gmail-quick-reply/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=F4A7B9" alt="다운로드 수"></a>
 </p>
 
